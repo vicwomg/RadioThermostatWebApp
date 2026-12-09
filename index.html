@@ -24,8 +24,9 @@
     </div>
 
     <section class="grid-top">
-      <!-- Main Control Card -->
-      <article class="card control-card is-loading" id="controlCard">
+      <div class="left-col">
+        <!-- Main Control Card -->
+        <article class="card control-card is-loading" id="controlCard">
         <div class="card-header">
           <div class="brand">
             <span class="brand-dot" id="connDot" aria-hidden="true"></span>
@@ -157,99 +158,6 @@
         </div>
       </article>
 
-      <div class="right-col">
-        <!-- Temperature History Graph Card -->
-        <article class="card chart-card">
-        <div class="card-header">
-          <div>
-            <h2>Temperature History</h2>
-            <p class="muted" id="chartSubtitle">Read vs. Set temperature</p>
-          </div>
-          <div class="header-actions">
-            <div class="segmented segmented-sm" id="chartRangeGroup" role="group" aria-label="Graph Range">
-              <button type="button" data-range="1d" class="active">1 Day</button>
-              <button type="button" data-range="7d">7 Days</button>
-            </div>
-            <button type="button" class="btn btn-sm btn-ghost" id="reloadCsvBtn" title="Reload data/history.csv">&#x21bb; CSV</button>
-          </div>
-        </div>
-
-        <div class="chart-legend">
-          <span class="legend-item"><i class="swatch swatch-read"></i>Read Temp</span>
-          <span class="legend-item"><i class="swatch swatch-set"></i>Set Temp</span>
-          <span class="legend-item"><i class="swatch swatch-heat"></i>Heating</span>
-          <span class="legend-item"><i class="swatch swatch-cool"></i>Cooling</span>
-          <span class="legend-source muted" id="chartSourceLabel">No data yet</span>
-        </div>
-
-        <div class="chart-wrap" id="chartWrap">
-          <canvas id="tempChart"></canvas>
-          <div class="chart-tooltip hidden" id="chartTooltip"></div>
-          <div class="chart-empty hidden" id="chartEmpty">
-            <p>No temperature history yet.</p>
-            <small class="muted">Keep this page open to record live readings, or set up <code>scripts/log_thermostat.sh</code> via cron to log 24/7 to <code>data/history.csv</code>.</small>
-          </div>
-        </div>
-      </article>
-
-      <!-- Weekly Schedule Editor -->
-      <section class="card schedule-card">
-      <div class="card-header">
-        <div>
-          <h2>Weekly Schedule</h2>
-          <p class="muted" id="scheduleNote">4 periods/day (CT-30) or 7 periods/day (CT80)</p>
-        </div>
-        <div class="header-actions">
-          <div class="segmented segmented-sm" id="schedModeGroup" role="group" aria-label="Schedule Mode">
-            <button type="button" data-smode="heat" class="active">Heat</button>
-            <button type="button" data-smode="cool">Cool</button>
-          </div>
-          <button type="button" class="btn btn-sm btn-ghost" id="loadScheduleBtn">Reload Schedule</button>
-        </div>
-      </div>
-
-      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Day of Week">
-        <button type="button" data-day="0" class="active">Mon</button>
-        <button type="button" data-day="1">Tue</button>
-        <button type="button" data-day="2">Wed</button>
-        <button type="button" data-day="3">Thu</button>
-        <button type="button" data-day="4">Fri</button>
-        <button type="button" data-day="5">Sat</button>
-        <button type="button" data-day="6">Sun</button>
-      </div>
-
-      <div class="schedule-table-wrap">
-        <table class="schedule-table">
-          <thead>
-            <tr>
-              <th>Period</th>
-              <th>Start Time</th>
-              <th>Target (°F)</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="scheduleBody"></tbody>
-        </table>
-      </div>
-
-      <div class="schedule-actions">
-        <div class="copy-actions">
-          <button type="button" class="btn btn-sm btn-ghost" id="addPeriodBtn">+ Add Period</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="copyWeekdaysBtn">Copy to Weekdays</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="copyWeekendBtn">Copy to Weekend</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="copyAllDaysBtn">Copy to All Days</button>
-        </div>
-        <div class="save-actions">
-          <button type="button" class="btn btn-primary" id="saveDayBtn">Save Day</button>
-          <button type="button" class="btn btn-secondary" id="saveAllDaysBtn">Save Entire Week</button>
-        </div>
-      </div>
-      </section>
-      </div>
-    </section>
-
-    <!-- Extras & Diagnostics -->
-    <section class="grid-bottom">
       <details class="card accordion" id="comfortCard">
         <summary>
           <span>Comfort &amp; Energy Settings</span>
@@ -314,6 +222,96 @@
           <p class="muted small-note">Note: Some settings (like Night Light, Lock, Swing, Save Energy) are only supported on CT80 Rev B or newer firmware.</p>
         </div>
       </details>
+      </div>
+
+      <div class="right-col">
+        <!-- Weekly Schedule Editor -->
+        <section class="card schedule-card">
+      <div class="card-header">
+        <div>
+          <h2>Weekly Schedule</h2>
+          <p class="muted" id="scheduleNote">4 periods/day (CT-30) or 7 periods/day (CT80)</p>
+        </div>
+        <div class="header-actions">
+          <div class="segmented segmented-sm" id="schedModeGroup" role="group" aria-label="Schedule Mode">
+            <button type="button" data-smode="heat" class="active">Heat</button>
+            <button type="button" data-smode="cool">Cool</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" id="loadScheduleBtn">Reload Schedule</button>
+        </div>
+      </div>
+
+      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Day of Week">
+        <button type="button" data-day="0" class="active">Mon</button>
+        <button type="button" data-day="1">Tue</button>
+        <button type="button" data-day="2">Wed</button>
+        <button type="button" data-day="3">Thu</button>
+        <button type="button" data-day="4">Fri</button>
+        <button type="button" data-day="5">Sat</button>
+        <button type="button" data-day="6">Sun</button>
+      </div>
+
+      <div class="schedule-table-wrap">
+        <table class="schedule-table">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Start Time</th>
+              <th>Target (°F)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+
+      <div class="schedule-actions">
+        <div class="copy-actions">
+          <button type="button" class="btn btn-sm btn-ghost" id="addPeriodBtn">+ Add Period</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="copyWeekdaysBtn">Copy to Weekdays</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="copyWeekendBtn">Copy to Weekend</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="copyAllDaysBtn">Copy to All Days</button>
+        </div>
+        <div class="save-actions">
+          <button type="button" class="btn btn-primary" id="saveDayBtn">Save Day</button>
+          <button type="button" class="btn btn-secondary" id="saveAllDaysBtn">Save Entire Week</button>
+        </div>
+      </div>
+        </section>
+
+        <!-- Temperature History Graph Card -->
+        <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Temperature History</h2>
+            <p class="muted" id="chartSubtitle">Read vs. Set temperature</p>
+          </div>
+          <div class="header-actions">
+            <div class="segmented segmented-sm" id="chartRangeGroup" role="group" aria-label="Graph Range">
+              <button type="button" data-range="1d" class="active">1 Day</button>
+              <button type="button" data-range="7d">7 Days</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" id="reloadCsvBtn" title="Reload data/history.csv">&#x21bb; CSV</button>
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <span class="legend-item"><i class="swatch swatch-read"></i>Read Temp</span>
+          <span class="legend-item"><i class="swatch swatch-set"></i>Set Temp</span>
+          <span class="legend-item"><i class="swatch swatch-heat"></i>Heating</span>
+          <span class="legend-item"><i class="swatch swatch-cool"></i>Cooling</span>
+          <span class="legend-source muted" id="chartSourceLabel">No data yet</span>
+        </div>
+
+        <div class="chart-wrap" id="chartWrap">
+          <canvas id="tempChart"></canvas>
+          <div class="chart-tooltip hidden" id="chartTooltip"></div>
+          <div class="chart-empty hidden" id="chartEmpty">
+            <p>No temperature history yet.</p>
+            <small class="muted">Keep this page open to record live readings, or set up <code>scripts/log_thermostat.sh</code> via cron to log 24/7 to <code>data/history.csv</code>.</small>
+          </div>
+        </div>
+      </article>
 
       <details class="card accordion" id="diagCard">
         <summary>
@@ -343,6 +341,7 @@
           <pre class="api-log" id="apiLog"></pre>
         </div>
       </details>
+      </div>
     </section>
   </main>
 

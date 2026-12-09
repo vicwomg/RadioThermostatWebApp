@@ -578,8 +578,8 @@
 
     const rect = wrap.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    const w = Math.max(300, rect.width);
-    const h = Math.max(260, rect.height);
+    const w = Math.max(280, rect.width);
+    const h = Math.max(180, rect.height);
     canvas.width = w * dpr;
     canvas.height = h * dpr;
 
