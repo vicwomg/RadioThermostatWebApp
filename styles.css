@@ -589,6 +589,12 @@ select {
 }
 .accordion summary::-webkit-details-marker { display: none; }
 .accordion.is-unsupported { opacity: 0.6; }
+.accordion-inline {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.accordion-inline summary { font-size: 0.92rem; }
 .accordion-body { margin-top: 1rem; }
 
 .extras-grid {
