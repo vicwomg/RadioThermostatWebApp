@@ -222,6 +222,35 @@
           <p class="muted small-note">Note: Some settings (like Night Light, Lock, Swing, Save Energy) are only supported on CT80 Rev B or newer firmware.</p>
         </div>
       </details>
+
+      <details class="card accordion" id="diagCard">
+        <summary>
+          <span>System Info &amp; API Log</span>
+          <span class="muted">Model, firmware, Wi-Fi RSSI, recent requests</span>
+        </summary>
+        <div class="accordion-body">
+          <div class="sys-grid" id="sysInfoGrid">
+            <div><span class="meta-label">Model</span><strong id="sysModel">--</strong></div>
+            <div><span class="meta-label">Firmware</span><strong id="sysFw">--</strong></div>
+            <div><span class="meta-label">API Version</span><strong id="sysApiVer">--</strong></div>
+            <div><span class="meta-label">Wi-Fi SSID</span><strong id="sysSsid">--</strong></div>
+            <div><span class="meta-label">IP Address</span><strong id="sysIp">--</strong></div>
+            <div><span class="meta-label">Signal (RSSI)</span><strong id="sysRssi">--</strong></div>
+          </div>
+
+          <div class="sys-name-row">
+            <label for="sysNameInput">Device Name</label>
+            <input type="text" id="sysNameInput" placeholder="tstat-livingroom" />
+            <button type="button" class="btn btn-sm btn-ghost" id="saveSysNameBtn">Rename</button>
+          </div>
+
+          <div class="log-header">
+            <span class="label">Recent API Log</span>
+            <button type="button" class="btn btn-xs btn-ghost" id="clearLogBtn">Clear</button>
+          </div>
+          <pre class="api-log" id="apiLog"></pre>
+        </div>
+      </details>
       </div>
 
       <div class="right-col">
@@ -312,35 +341,6 @@
           </div>
         </div>
       </article>
-
-      <details class="card accordion" id="diagCard">
-        <summary>
-          <span>System Info &amp; API Log</span>
-          <span class="muted">Model, firmware, Wi-Fi RSSI, recent requests</span>
-        </summary>
-        <div class="accordion-body">
-          <div class="sys-grid" id="sysInfoGrid">
-            <div><span class="meta-label">Model</span><strong id="sysModel">--</strong></div>
-            <div><span class="meta-label">Firmware</span><strong id="sysFw">--</strong></div>
-            <div><span class="meta-label">API Version</span><strong id="sysApiVer">--</strong></div>
-            <div><span class="meta-label">Wi-Fi SSID</span><strong id="sysSsid">--</strong></div>
-            <div><span class="meta-label">IP Address</span><strong id="sysIp">--</strong></div>
-            <div><span class="meta-label">Signal (RSSI)</span><strong id="sysRssi">--</strong></div>
-          </div>
-
-          <div class="sys-name-row">
-            <label for="sysNameInput">Device Name</label>
-            <input type="text" id="sysNameInput" placeholder="tstat-livingroom" />
-            <button type="button" class="btn btn-sm btn-ghost" id="saveSysNameBtn">Rename</button>
-          </div>
-
-          <div class="log-header">
-            <span class="label">Recent API Log</span>
-            <button type="button" class="btn btn-xs btn-ghost" id="clearLogBtn">Clear</button>
-          </div>
-          <pre class="api-log" id="apiLog"></pre>
-        </div>
-      </details>
       </div>
     </section>
   </main>
