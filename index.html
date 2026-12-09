@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radio Thermostat Local Control</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <div id="alertBanner" class="alert hidden" role="alert">
+      <div class="alert-content">
+        <strong id="alertTitle">Notice</strong>
+        <p id="alertMessage"></p>
+      </div>
+      <button type="button" class="btn-icon" id="alertClose" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <section class="grid-top">
+      <!-- Main Control Card -->
+      <article class="card control-card is-loading" id="controlCard">
+        <div class="card-header">
+          <div class="brand">
+            <span class="brand-dot" id="connDot" aria-hidden="true"></span>
+            <div>
+              <h2 id="deviceTitle">Thermostat: ...</h2>
+              <p class="muted"><span id="deviceSubtitle">Connecting...</span> &bull; <span id="lastUpdated">Loading...</span></p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <span class="badge" id="hvacStateBadge">Loading...</span>
+            <button type="button" class="btn btn-sm btn-ghost" id="refreshBtn" title="Refresh now">&#x21bb;</button>
+          </div>
+        </div>
+
+        <div class="temp-hero">
+          <div class="temp-readout">
+            <span class="temp-value" id="currentTemp">--</span>
+            <span class="temp-unit">°F</span>
+          </div>
+          <div class="temp-meta">
+            <div class="meta-item hidden" id="humidityWrap">
+              <span class="meta-label">Humidity</span>
+              <span class="meta-val" id="currentHumidity">--%</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Thermostat Clock</span>
+              <div class="clock-row">
+                <span class="meta-val" id="tstatClock">--</span>
+                <button type="button" class="btn btn-xs btn-ghost" id="syncClockBtn" title="Sync thermostat clock to this device">Sync</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setpoint Controls (Single target for Heat/Cool, Dual for Auto) -->
+        <div class="setpoint-section" id="singleSetpointWrap">
+          <div class="setpoint-header">
+            <span class="label" id="targetLabel">Target Temperature</span>
+            <div class="badges-inline">
+              <span class="badge badge-warn hidden" id="overrideBadge">Override</span>
+              <span class="badge badge-accent hidden" id="holdBadge">Hold On</span>
+            </div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="btn-step" id="tempDownBtn" aria-label="Decrease target temperature">&minus;</button>
+            <div class="stepper-input-wrap">
+              <input type="number" id="targetTempInput" step="0.5" min="40" max="95" placeholder="--" />
+              <span class="unit">°F</span>
+            </div>
+            <button type="button" class="btn-step" id="tempUpBtn" aria-label="Increase target temperature">+</button>
+            <button type="button" class="btn btn-primary" id="applyTempBtn">Set</button>
+          </div>
+        </div>
+
+        <div class="setpoint-section hidden" id="autoSetpointWrap">
+          <div class="setpoint-header">
+            <span class="label">Auto Mode Targets (Heat / Cool)</span>
+          </div>
+          <div class="auto-targets">
+            <div class="auto-target-box">
+              <label for="autoHeatInput">Heat To (°F)</label>
+              <div class="auto-input-row">
+                <input type="number" id="autoHeatInput" step="0.5" min="40" max="90" placeholder="--" />
+                <button type="button" class="btn btn-sm btn-primary" id="applyAutoHeatBtn">Set</button>
+              </div>
+            </div>
+            <div class="auto-target-box">
+              <label for="autoCoolInput">Cool To (°F)</label>
+              <div class="auto-input-row">
+                <input type="number" id="autoCoolInput" step="0.5" min="50" max="95" placeholder="--" />
+                <button type="button" class="btn btn-sm btn-primary" id="applyAutoCoolBtn">Set</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Operating Mode -->
+        <div class="control-group">
+          <span class="label">Operating Mode</span>
+          <div class="segmented" id="tmodeGroup" role="group" aria-label="Operating Mode">
+            <button type="button" data-tmode="0">Off</button>
+            <button type="button" data-tmode="1">Heat</button>
+            <button type="button" data-tmode="2">Cool</button>
+            <button type="button" data-tmode="3" id="tmodeAutoBtn">Auto</button>
+          </div>
+        </div>
+
+        <!-- Fan Mode -->
+        <div class="control-group">
+          <span class="label">Fan Mode</span>
+          <div class="segmented" id="fmodeGroup" role="group" aria-label="Fan Mode">
+            <button type="button" data-fmode="0">Auto</button>
+            <button type="button" data-fmode="1" id="fmodeCircBtn">Circulate</button>
+            <button type="button" data-fmode="2">On</button>
+          </div>
+        </div>
+
+        <!-- Hold & Program Mode -->
+        <div class="control-row">
+          <label class="toggle-row" for="holdToggle">
+            <span>
+              <strong>Hold Temperature</strong>
+              <small class="muted">Lock target and ignore schedule</small>
+            </span>
+            <input type="checkbox" id="holdToggle" class="switch" />
+          </label>
+
+          <div class="max-hold-row">
+            <div>
+              <strong>Max Hold / Override</strong>
+              <small class="muted" id="maxHoldStatus">Loading...</small>
+            </div>
+            <div class="max-hold-controls">
+              <input type="number" id="maxHoldInput" min="0" max="1440" step="5" placeholder="--" title="Minutes before auto-reverting (0 = disabled)" />
+              <span class="muted">min</span>
+              <button type="button" class="btn btn-sm btn-ghost" id="saveMaxHoldBtn">Save</button>
+            </div>
+          </div>
+
+          <div class="program-mode-wrap hidden" id="programModeWrap">
+            <label class="label" for="programModeSelect">Program</label>
+            <select id="programModeSelect">
+              <option value="0">Program A</option>
+              <option value="1">Program B</option>
+              <option value="2">Vacation</option>
+              <option value="3">Holiday</option>
+            </select>
+          </div>
+        </div>
+      </article>
+
+      <!-- Temperature History Graph Card -->
+      <article class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2>Temperature History</h2>
+            <p class="muted" id="chartSubtitle">Read vs. Set temperature</p>
+          </div>
+          <div class="header-actions">
+            <div class="segmented segmented-sm" id="chartRangeGroup" role="group" aria-label="Graph Range">
+              <button type="button" data-range="1d" class="active">1 Day</button>
+              <button type="button" data-range="7d">7 Days</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" id="reloadCsvBtn" title="Reload data/history.csv">&#x21bb; CSV</button>
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <span class="legend-item"><i class="swatch swatch-read"></i>Read Temp</span>
+          <span class="legend-item"><i class="swatch swatch-set"></i>Set Temp</span>
+          <span class="legend-item"><i class="swatch swatch-heat"></i>Heating</span>
+          <span class="legend-item"><i class="swatch swatch-cool"></i>Cooling</span>
+          <span class="legend-source muted" id="chartSourceLabel">No data yet</span>
+        </div>
+
+        <div class="chart-wrap" id="chartWrap">
+          <canvas id="tempChart"></canvas>
+          <div class="chart-tooltip hidden" id="chartTooltip"></div>
+          <div class="chart-empty hidden" id="chartEmpty">
+            <p>No temperature history yet.</p>
+            <small class="muted">Keep this page open to record live readings, or set up <code>scripts/log_thermostat.sh</code> via cron to log 24/7 to <code>data/history.csv</code>.</small>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Weekly Schedule Editor -->
+    <section class="card schedule-card">
+      <div class="card-header">
+        <div>
+          <h2>Weekly Schedule</h2>
+          <p class="muted" id="scheduleNote">4 periods/day (CT-30) or 7 periods/day (CT80)</p>
+        </div>
+        <div class="header-actions">
+          <div class="segmented segmented-sm" id="schedModeGroup" role="group" aria-label="Schedule Mode">
+            <button type="button" data-smode="heat" class="active">Heat</button>
+            <button type="button" data-smode="cool">Cool</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" id="loadScheduleBtn">Reload Schedule</button>
+        </div>
+      </div>
+
+      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Day of Week">
+        <button type="button" data-day="0" class="active">Mon</button>
+        <button type="button" data-day="1">Tue</button>
+        <button type="button" data-day="2">Wed</button>
+        <button type="button" data-day="3">Thu</button>
+        <button type="button" data-day="4">Fri</button>
+        <button type="button" data-day="5">Sat</button>
+        <button type="button" data-day="6">Sun</button>
+      </div>
+
+      <div class="schedule-table-wrap">
+        <table class="schedule-table">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Start Time</th>
+              <th>Target (°F)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+
+      <div class="schedule-actions">
+        <div class="copy-actions">
+          <button type="button" class="btn btn-sm btn-ghost" id="addPeriodBtn">+ Add Period</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="copyWeekdaysBtn">Copy to Weekdays</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="copyWeekendBtn">Copy to Weekend</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="copyAllDaysBtn">Copy to All Days</button>
+        </div>
+        <div class="save-actions">
+          <button type="button" class="btn btn-primary" id="saveDayBtn">Save Day</button>
+          <button type="button" class="btn btn-secondary" id="saveAllDaysBtn">Save Entire Week</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Extras & Diagnostics -->
+    <section class="grid-bottom">
+      <details class="card accordion" id="comfortCard">
+        <summary>
+          <span>Comfort &amp; Energy Settings</span>
+          <span class="muted">Night light, lock, swing, save energy</span>
+        </summary>
+        <div class="accordion-body">
+          <div class="extras-grid">
+            <div class="extra-item">
+              <label for="nightLightSelect">Night Light</label>
+              <div class="extra-row">
+                <select id="nightLightSelect">
+                  <option value="0">Off</option>
+                  <option value="1">25%</option>
+                  <option value="2">50%</option>
+                  <option value="3">75%</option>
+                  <option value="4">100%</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-ghost" id="saveNightLightBtn">Apply</button>
+              </div>
+            </div>
+
+            <div class="extra-item">
+              <label for="lockModeSelect">Thermostat Lock</label>
+              <div class="extra-row">
+                <select id="lockModeSelect">
+                  <option value="0">Disabled</option>
+                  <option value="1">Partial Lock</option>
+                  <option value="2">Full Lock</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-ghost" id="saveLockBtn">Apply</button>
+              </div>
+            </div>
+
+            <div class="extra-item">
+              <label for="tswingInput">Temp Swing (°F)</label>
+              <div class="extra-row">
+                <input type="number" id="tswingInput" min="0.5" max="3.0" step="0.5" value="1.0" />
+                <button type="button" class="btn btn-sm btn-ghost" id="saveTswingBtn">Apply</button>
+              </div>
+            </div>
+
+            <div class="extra-item">
+              <label for="fanCtimeInput">Fan Circulate Time (min)</label>
+              <div class="extra-row">
+                <input type="number" id="fanCtimeInput" min="1" max="9" step="1" value="5" />
+                <button type="button" class="btn btn-sm btn-ghost" id="saveFanCtimeBtn">Apply</button>
+              </div>
+            </div>
+
+            <div class="extra-item">
+              <label for="saveEnergySelect">Save Energy Mode</label>
+              <div class="extra-row">
+                <select id="saveEnergySelect">
+                  <option value="0">Disabled</option>
+                  <option value="1">Enabled (Delta)</option>
+                </select>
+                <input type="number" id="saveEnergyDelta" min="1" max="9" step="0.5" value="4" title="Delta °F" />
+                <button type="button" class="btn btn-sm btn-ghost" id="saveEnergyBtn">Apply</button>
+              </div>
+            </div>
+          </div>
+          <p class="muted small-note">Note: Some settings (like Night Light, Lock, Swing, Save Energy) are only supported on CT80 Rev B or newer firmware.</p>
+        </div>
+      </details>
+
+      <details class="card accordion" id="diagCard">
+        <summary>
+          <span>System Info &amp; API Log</span>
+          <span class="muted">Model, firmware, Wi-Fi RSSI, recent requests</span>
+        </summary>
+        <div class="accordion-body">
+          <div class="sys-grid" id="sysInfoGrid">
+            <div><span class="meta-label">Model</span><strong id="sysModel">--</strong></div>
+            <div><span class="meta-label">Firmware</span><strong id="sysFw">--</strong></div>
+            <div><span class="meta-label">API Version</span><strong id="sysApiVer">--</strong></div>
+            <div><span class="meta-label">Wi-Fi SSID</span><strong id="sysSsid">--</strong></div>
+            <div><span class="meta-label">IP Address</span><strong id="sysIp">--</strong></div>
+            <div><span class="meta-label">Signal (RSSI)</span><strong id="sysRssi">--</strong></div>
+          </div>
+
+          <div class="sys-name-row">
+            <label for="sysNameInput">Device Name</label>
+            <input type="text" id="sysNameInput" placeholder="tstat-livingroom" />
+            <button type="button" class="btn btn-sm btn-ghost" id="saveSysNameBtn">Rename</button>
+          </div>
+
+          <div class="log-header">
+            <span class="label">Recent API Log</span>
+            <button type="button" class="btn btn-xs btn-ghost" id="clearLogBtn">Clear</button>
+          </div>
+          <pre class="api-log" id="apiLog"></pre>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
