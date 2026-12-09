@@ -19,6 +19,11 @@
       <div class="alert-content">
         <strong id="alertTitle">Notice</strong>
         <p id="alertMessage"></p>
+        <form id="ipSetupForm" class="ip-setup-form hidden">
+          <input type="text" id="manualIpInput" placeholder="Thermostat IP (e.g. 192.168.86.80)" autocomplete="off" spellcheck="false" />
+          <button type="submit" class="btn btn-sm btn-primary">Save &amp; Connect</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="rescanIpBtn">Rescan LAN</button>
+        </form>
       </div>
       <button type="button" class="btn-icon" id="alertClose" aria-label="Dismiss">&times;</button>
     </div>

@@ -152,11 +152,15 @@ def append_history_row(data: dict) -> None:
 
 
 def load_server_config() -> None:
+    global THERMOSTAT_IP
     if CONFIG_FILE.exists():
         try:
             cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
             with HOLD_LOCK:
                 HOLD_STATE["max_hold_minutes"] = max(0, int(cfg.get("max_hold_minutes", 0)))
+            saved_ip = str(cfg.get("thermostat_ip", "")).strip()
+            if saved_ip:
+                THERMOSTAT_IP = saved_ip
         except Exception:
             pass
 
@@ -164,7 +168,10 @@ def load_server_config() -> None:
 def save_server_config() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     with HOLD_LOCK:
-        cfg = {"max_hold_minutes": HOLD_STATE["max_hold_minutes"]}
+        cfg = {
+            "max_hold_minutes": HOLD_STATE["max_hold_minutes"],
+            "thermostat_ip": THERMOSTAT_IP,
+        }
     CONFIG_FILE.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 
 
@@ -378,7 +385,14 @@ class ThermostatHandler(SimpleHTTPRequestHandler):
                 max_mins = HOLD_STATE["max_hold_minutes"]
                 started = HOLD_STATE["override_started_at"]
             remaining = max(0, int(max_mins * 60 - (time.time() - started))) if (max_mins > 0 and started) else None
-            self._send_json(200, {"max_hold_minutes": max_mins, "override_remaining_sec": remaining})
+            self._send_json(
+                200,
+                {
+                    "max_hold_minutes": max_mins,
+                    "override_remaining_sec": remaining,
+                    "thermostat_ip": THERMOSTAT_IP,
+                },
+            )
             return
         if self.path.startswith("/api/"):
             self._handle_proxy("GET")
@@ -386,21 +400,48 @@ class ThermostatHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self) -> None:
+        global THERMOSTAT_IP
         if self.path.split("?", 1)[0] == "/server/config":
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length) if length > 0 else b"{}"
             try:
                 cfg = json.loads(raw.decode("utf-8"))
-                max_mins = max(0, int(cfg.get("max_hold_minutes", 0)))
             except Exception:
                 self._send_json(400, {"error": -1, "error_msg": "Invalid JSON"})
                 return
-            with HOLD_LOCK:
-                HOLD_STATE["max_hold_minutes"] = max_mins
-                if max_mins == 0:
-                    HOLD_STATE["override_started_at"] = None
+
+            if cfg.get("action") == "discover":
+                found_ip = discover_thermostat_ip()
+                if found_ip:
+                    THERMOSTAT_IP = found_ip
+                    save_server_config()
+                    self._send_json(200, {"thermostat_ip": THERMOSTAT_IP, "discovered": True})
+                else:
+                    self._send_json(200, {"thermostat_ip": THERMOSTAT_IP, "discovered": False})
+                return
+
+            if "thermostat_ip" in cfg:
+                new_ip = str(cfg.get("thermostat_ip", "")).strip()
+                if new_ip.startswith("http://"):
+                    new_ip = new_ip[len("http://"):]
+                new_ip = new_ip.split("/", 1)[0].strip()
+                THERMOSTAT_IP = new_ip
+
+            if "max_hold_minutes" in cfg:
+                try:
+                    max_mins = max(0, int(cfg.get("max_hold_minutes", 0)))
+                except Exception:
+                    self._send_json(400, {"error": -1, "error_msg": "Invalid max_hold_minutes"})
+                    return
+                with HOLD_LOCK:
+                    HOLD_STATE["max_hold_minutes"] = max_mins
+                    if max_mins == 0:
+                        HOLD_STATE["override_started_at"] = None
+
             save_server_config()
-            self._send_json(200, {"max_hold_minutes": max_mins})
+            with HOLD_LOCK:
+                max_mins = HOLD_STATE["max_hold_minutes"]
+            self._send_json(200, {"max_hold_minutes": max_mins, "thermostat_ip": THERMOSTAT_IP})
             return
         if self.path.startswith("/api/"):
             self._handle_proxy("POST")
@@ -420,21 +461,30 @@ def main() -> None:
     args = parser.parse_args()
 
     load_server_config()
+    saved_ip = THERMOSTAT_IP
     if args.max_hold_minutes is not None:
         with HOLD_LOCK:
             HOLD_STATE["max_hold_minutes"] = max(0, args.max_hold_minutes)
         save_server_config()
 
-    THERMOSTAT_IP = args.ip.strip()
-    if not THERMOSTAT_IP:
-        print("No --ip specified; scanning network for Radio Thermostat (3s)...")
-        THERMOSTAT_IP = discover_thermostat_ip()
-        if THERMOSTAT_IP:
-            print(f"Discovered thermostat at: {THERMOSTAT_IP}")
-        else:
-            print("Warning: Could not auto-discover thermostat. Pass --ip <THERMOSTAT_IP>.", file=sys.stderr)
-    else:
+    explicit_ip = args.ip.strip()
+    if explicit_ip:
+        THERMOSTAT_IP = explicit_ip
+        save_server_config()
         print(f"Using thermostat IP: {THERMOSTAT_IP}")
+    else:
+        print("No --ip specified; scanning network for Radio Thermostat (3s)...")
+        discovered_ip = discover_thermostat_ip()
+        if discovered_ip:
+            THERMOSTAT_IP = discovered_ip
+            save_server_config()
+            print(f"Discovered thermostat at: {THERMOSTAT_IP}")
+        elif saved_ip:
+            THERMOSTAT_IP = saved_ip
+            print(f"Auto-discovery found nothing; falling back to last known IP: {THERMOSTAT_IP}")
+        else:
+            THERMOSTAT_IP = ""
+            print("Warning: Could not auto-discover thermostat. Set IP in the web UI or pass --ip.", file=sys.stderr)
 
     if args.poll_seconds > 0:
         t = threading.Thread(target=poller_loop, args=(args.poll_seconds,), daemon=True)

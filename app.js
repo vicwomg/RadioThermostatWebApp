@@ -70,10 +70,11 @@
     el.textContent = lines.slice(0, 40).join("\n");
   }
 
-  function showAlert(title, message, isError = false) {
+  function showAlert(title, message, isError = false, showIpSetup = false) {
     $("alertTitle").textContent = title;
     $("alertMessage").textContent = message;
     $("alertBanner").classList.toggle("alert-error", isError);
+    $("ipSetupForm").classList.toggle("hidden", !showIpSetup);
     $("alertBanner").classList.remove("hidden");
   }
 
@@ -164,7 +165,8 @@
     } catch (err) {
       state.connected = false;
       setConnStatus("error");
-      showAlert("Connection Failed", err.message, true);
+      await loadServerConfig();
+      showAlert("Thermostat Not Connected", err.message, true, true);
     }
   }
 
@@ -281,6 +283,9 @@
       const res = await fetch("/server/config");
       if (!res.ok) return;
       const cfg = await res.json();
+      if (cfg.thermostat_ip && document.activeElement !== $("manualIpInput")) {
+        $("manualIpInput").value = cfg.thermostat_ip;
+      }
       if (document.activeElement !== $("maxHoldInput")) {
         $("maxHoldInput").value = cfg.max_hold_minutes ?? 0;
       }
@@ -951,6 +956,45 @@
   // --- Event Listeners ---
   function bindEvents() {
     $("alertClose").addEventListener("click", hideAlert);
+    $("ipSetupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const ip = $("manualIpInput").value.trim();
+      if (!ip) return;
+      try {
+        const res = await fetch("/server/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ thermostat_ip: ip })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await connectThermostat("/api");
+      } catch (err) {
+        showAlert("Could Not Save IP", err.message, true, true);
+      }
+    });
+    $("rescanIpBtn").addEventListener("click", async () => {
+      $("rescanIpBtn").disabled = true;
+      $("rescanIpBtn").textContent = "Scanning...";
+      try {
+        const res = await fetch("/server/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "discover" })
+        });
+        const data = await res.json();
+        if (data.discovered && data.thermostat_ip) {
+          $("manualIpInput").value = data.thermostat_ip;
+          await connectThermostat("/api");
+        } else {
+          showAlert("No Thermostat Found", "Auto-discovery did not find a thermostat on the LAN. Enter its IP address below.", true, true);
+        }
+      } catch (err) {
+        showAlert("Scan Failed", err.message, true, true);
+      } finally {
+        $("rescanIpBtn").disabled = false;
+        $("rescanIpBtn").textContent = "Rescan LAN";
+      }
+    });
     $("refreshBtn").addEventListener("click", refreshStatus);
     $("syncClockBtn").addEventListener("click", syncClock);
 
