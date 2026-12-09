@@ -4,6 +4,8 @@ A zero-dependency **pure HTML/CSS/JS** web interface + **single-file Python 3 se
 
 Radio Thermostat discontinued their cloud app for remote control of these thermostats May 15, 2023. This project adds a LAN progressive web app you can control on a Raspberry Pi or home server.
 
+![Radio Thermostat Local Web App](screenshot.png)
+
 ## Quick Start (Recommended — Raspberry Pi / Mac / Linux)
 
 Run `server.py` (uses only Python 3's standard library—no `pip install` needed):
