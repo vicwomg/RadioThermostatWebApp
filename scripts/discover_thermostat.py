@@ -5,6 +5,8 @@ Marvell Service Discovery Protocol (UDP multicast 239.255.255.250:1900)
 documented in Section 3 of the RTCOA Wi-Fi USNAP API v1.3 spec.
 """
 
+from __future__ import annotations
+
 import socket
 import sys
 

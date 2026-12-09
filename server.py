@@ -7,6 +7,8 @@ Zero-dependency Raspberry Pi / local server for Radio Thermostat:
   4. Auto-discovers the thermostat IP via WM-DISCOVER if --ip is omitted
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
