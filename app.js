@@ -34,6 +34,7 @@
     },
     scheduleLoading: true,
     historyLoading: true,
+    disableCooling: false,
     schedMode: "heat",
     schedDay: 0,
     chartRange: "1d",
@@ -156,9 +157,9 @@
       recordHistoryPoint(tstat);
 
       // Query metadata sequentially
+      await loadServerConfig();
       await fetchDeviceMetadata();
       await loadAllSchedules();
-      await loadServerConfig();
       await loadCsvHistory();
       renderChart();
       startPolling();
@@ -277,12 +278,32 @@
     }
   }
 
+  function applyCoolingMode() {
+    const off = state.disableCooling;
+    $("tmodeCoolBtn").classList.toggle("hidden", off);
+    $("tmodeAutoBtn").classList.toggle("hidden", off);
+    $("schedCoolBtn").classList.toggle("hidden", off);
+    $("coolLegendItem").classList.toggle("hidden", off);
+    $("disableCoolingToggle").checked = off;
+    if (off && state.schedMode === "cool") {
+      state.schedMode = "heat";
+      document.querySelectorAll("#schedModeGroup button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.smode === "heat");
+      });
+      renderScheduleTable();
+    }
+  }
+
   async function loadServerConfig() {
     if (state.demoMode) return;
     try {
       const res = await fetch("/server/config");
       if (!res.ok) return;
       const cfg = await res.json();
+      if (typeof cfg.disable_cooling === "boolean") {
+        state.disableCooling = cfg.disable_cooling;
+        applyCoolingMode();
+      }
       if (cfg.thermostat_ip && document.activeElement !== $("manualIpInput")) {
         $("manualIpInput").value = cfg.thermostat_ip;
       }
@@ -802,7 +823,9 @@
     renderScheduleTable();
     try {
       state.schedules.heat = await fetchScheduleMode("heat", 68);
-      state.schedules.cool = await fetchScheduleMode("cool", 76);
+      if (!state.disableCooling) {
+        state.schedules.cool = await fetchScheduleMode("cool", 76);
+      }
     } catch (err) {
       showAlert("Schedule Load Failed", err.message, true);
     } finally {
@@ -1042,6 +1065,24 @@
     });
 
     $("saveMaxHoldBtn").addEventListener("click", saveMaxHold);
+    $("disableCoolingToggle").addEventListener("change", async (e) => {
+      const disable = e.target.checked;
+      state.disableCooling = disable;
+      applyCoolingMode();
+      try {
+        const res = await fetch("/server/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ disable_cooling: disable })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!disable && !state.schedules.cool && state.connected) {
+          await loadAllSchedules();
+        }
+      } catch (err) {
+        showAlert("Save Failed", err.message, true);
+      }
+    });
 
     $("programModeSelect").addEventListener("change", (e) => {
       sendTstatUpdate({ program_mode: Number(e.target.value) });

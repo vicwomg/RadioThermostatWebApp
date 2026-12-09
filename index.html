@@ -114,7 +114,7 @@
           <div class="segmented" id="tmodeGroup" role="group" aria-label="Operating Mode">
             <button type="button" data-tmode="0">Off</button>
             <button type="button" data-tmode="1">Heat</button>
-            <button type="button" data-tmode="2">Cool</button>
+            <button type="button" data-tmode="2" id="tmodeCoolBtn">Cool</button>
             <button type="button" data-tmode="3" id="tmodeAutoBtn">Auto</button>
           </div>
         </div>
@@ -249,6 +249,14 @@
             <button type="button" class="btn btn-sm btn-ghost" id="saveSysNameBtn">Rename</button>
           </div>
 
+          <label class="toggle-row" for="disableCoolingToggle" style="margin-bottom: 0.9rem;">
+            <span>
+              <strong>Disable Cooling (Heat-Only)</strong>
+              <small class="muted">Hide Cool/Auto controls and skip loading cool schedule</small>
+            </span>
+            <input type="checkbox" id="disableCoolingToggle" class="switch" />
+          </label>
+
           <div class="log-header">
             <span class="label">Recent API Log</span>
             <button type="button" class="btn btn-xs btn-ghost" id="clearLogBtn">Clear</button>
@@ -269,7 +277,7 @@
         <div class="header-actions">
           <div class="segmented segmented-sm" id="schedModeGroup" role="group" aria-label="Schedule Mode">
             <button type="button" data-smode="heat" class="active">Heat</button>
-            <button type="button" data-smode="cool">Cool</button>
+            <button type="button" data-smode="cool" id="schedCoolBtn">Cool</button>
           </div>
           <button type="button" class="btn btn-sm btn-ghost" id="loadScheduleBtn">Reload Schedule</button>
         </div>
@@ -333,7 +341,7 @@
           <span class="legend-item"><i class="swatch swatch-read"></i>Read Temp</span>
           <span class="legend-item"><i class="swatch swatch-set"></i>Set Temp</span>
           <span class="legend-item"><i class="swatch swatch-heat"></i>Heating</span>
-          <span class="legend-item"><i class="swatch swatch-cool"></i>Cooling</span>
+          <span class="legend-item" id="coolLegendItem"><i class="swatch swatch-cool"></i>Cooling</span>
           <span class="legend-source muted" id="chartSourceLabel">No data yet</span>
         </div>
 

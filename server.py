@@ -34,6 +34,7 @@ HOLD_STATE = {
     "max_hold_minutes": 0,
     "override_started_at": None,
     "last_target": None,
+    "disable_cooling": False,
 }
 
 SSDP_ADDR = "239.255.255.250"
@@ -158,6 +159,7 @@ def load_server_config() -> None:
             cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
             with HOLD_LOCK:
                 HOLD_STATE["max_hold_minutes"] = max(0, int(cfg.get("max_hold_minutes", 0)))
+                HOLD_STATE["disable_cooling"] = bool(cfg.get("disable_cooling", False))
             saved_ip = str(cfg.get("thermostat_ip", "")).strip()
             if saved_ip:
                 THERMOSTAT_IP = saved_ip
@@ -171,6 +173,7 @@ def save_server_config() -> None:
         cfg = {
             "max_hold_minutes": HOLD_STATE["max_hold_minutes"],
             "thermostat_ip": THERMOSTAT_IP,
+            "disable_cooling": HOLD_STATE["disable_cooling"],
         }
     CONFIG_FILE.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 
@@ -384,6 +387,7 @@ class ThermostatHandler(SimpleHTTPRequestHandler):
             with HOLD_LOCK:
                 max_mins = HOLD_STATE["max_hold_minutes"]
                 started = HOLD_STATE["override_started_at"]
+                disable_cooling = HOLD_STATE["disable_cooling"]
             remaining = max(0, int(max_mins * 60 - (time.time() - started))) if (max_mins > 0 and started) else None
             self._send_json(
                 200,
@@ -391,6 +395,7 @@ class ThermostatHandler(SimpleHTTPRequestHandler):
                     "max_hold_minutes": max_mins,
                     "override_remaining_sec": remaining,
                     "thermostat_ip": THERMOSTAT_IP,
+                    "disable_cooling": disable_cooling,
                 },
             )
             return
@@ -438,10 +443,22 @@ class ThermostatHandler(SimpleHTTPRequestHandler):
                     if max_mins == 0:
                         HOLD_STATE["override_started_at"] = None
 
+            if "disable_cooling" in cfg:
+                with HOLD_LOCK:
+                    HOLD_STATE["disable_cooling"] = bool(cfg.get("disable_cooling"))
+
             save_server_config()
             with HOLD_LOCK:
                 max_mins = HOLD_STATE["max_hold_minutes"]
-            self._send_json(200, {"max_hold_minutes": max_mins, "thermostat_ip": THERMOSTAT_IP})
+                disable_cooling = HOLD_STATE["disable_cooling"]
+            self._send_json(
+                200,
+                {
+                    "max_hold_minutes": max_mins,
+                    "thermostat_ip": THERMOSTAT_IP,
+                    "disable_cooling": disable_cooling,
+                },
+            )
             return
         if self.path.startswith("/api/"):
             self._handle_proxy("POST")
@@ -458,13 +475,17 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")), help="Listen port (default: 8080)")
     parser.add_argument("--poll-seconds", type=int, default=300, help="Background temperature log interval in seconds (default: 300)")
     parser.add_argument("--max-hold-minutes", type=int, default=None, help="Auto-revert overrides/holds after N minutes (0 = disabled)")
+    parser.add_argument("--no-cool", action="store_true", help="Disable cooling UI and skip loading cool schedule")
     args = parser.parse_args()
 
     load_server_config()
     saved_ip = THERMOSTAT_IP
-    if args.max_hold_minutes is not None:
+    if args.max_hold_minutes is not None or args.no_cool:
         with HOLD_LOCK:
-            HOLD_STATE["max_hold_minutes"] = max(0, args.max_hold_minutes)
+            if args.max_hold_minutes is not None:
+                HOLD_STATE["max_hold_minutes"] = max(0, args.max_hold_minutes)
+            if args.no_cool:
+                HOLD_STATE["disable_cooling"] = True
         save_server_config()
 
     explicit_ip = args.ip.strip()
