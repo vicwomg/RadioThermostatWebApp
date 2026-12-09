@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Thermostat" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Radio Thermostat Local Control</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -150,8 +157,9 @@
         </div>
       </article>
 
-      <!-- Temperature History Graph Card -->
-      <article class="card chart-card">
+      <div class="right-col">
+        <!-- Temperature History Graph Card -->
+        <article class="card chart-card">
         <div class="card-header">
           <div>
             <h2>Temperature History</h2>
@@ -183,10 +191,9 @@
           </div>
         </div>
       </article>
-    </section>
 
-    <!-- Weekly Schedule Editor -->
-    <section class="card schedule-card">
+      <!-- Weekly Schedule Editor -->
+      <section class="card schedule-card">
       <div class="card-header">
         <div>
           <h2>Weekly Schedule</h2>
@@ -236,6 +243,8 @@
           <button type="button" class="btn btn-primary" id="saveDayBtn">Save Day</button>
           <button type="button" class="btn btn-secondary" id="saveAllDaysBtn">Save Entire Week</button>
         </div>
+      </div>
+      </section>
       </div>
     </section>
 

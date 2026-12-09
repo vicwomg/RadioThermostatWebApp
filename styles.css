@@ -199,8 +199,8 @@ select {
 /* Layout */
 .container {
   max-width: 1200px;
-  margin: 1.25rem auto 3rem;
-  padding: 0 1.25rem;
+  margin: 1rem auto 2.5rem;
+  padding: env(safe-area-inset-top, 0) 1.25rem env(safe-area-inset-bottom, 0);
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -210,7 +210,14 @@ select {
   display: grid;
   grid-template-columns: 390px 1fr;
   gap: 1.25rem;
-  align-items: stretch;
+  align-items: start;
+}
+
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
 }
 
 @media (max-width: 940px) {
